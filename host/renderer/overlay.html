@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Classroom Remote overlay</title>
+  <link rel="stylesheet" href="overlay.css">
+  <script src="overlay.js" defer></script>
+</head>
+<body>
+  <div id="dot" aria-hidden="true"></div>
+  <div id="queue" class="chip" hidden>
+    <div><span class="pip now"></span><span class="lbl">Now</span><span id="q-now" class="nm"></span></div>
+    <div><span class="pip"></span><span class="lbl">Next</span><span id="q-next" class="nm"></span></div>
+  </div>
+  <div id="join" class="chip join" hidden></div>
+</body>
+</html>

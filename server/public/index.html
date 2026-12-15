@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Classroom Remote</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/socket.io/socket.io.min.js" defer></script>
+  <script src="/haptics.js" defer></script>
+  <script src="/wakelock.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+
+<!-- ============ 1. JOIN ============ -->
+<main id="view-join" class="view" hidden>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Classroom Remote</div>
+  <div class="intro">
+    <h1>Your phone is the clicker today</h1>
+    <p class="muted">Join the queue. When it's your turn, you change the slides and point the laser.</p>
+  </div>
+  <form id="join-form" class="stack" autocomplete="off">
+    <div class="field">
+      <label for="join-code">Session code</label>
+      <input id="join-code" class="code-input" maxlength="6" inputmode="text" autocapitalize="characters" spellcheck="false" required>
+      <span id="code-hint" class="ok-hint" hidden>Filled in from the QR code</span>
+    </div>
+    <div class="field">
+      <label for="join-name">Your name</label>
+      <input id="join-name" maxlength="40" placeholder="As your teacher knows you" autocomplete="name" required>
+    </div>
+    <p id="join-error" class="error" role="alert"></p>
+    <div class="grow"></div>
+    <button class="btn-primary" type="submit">Join queue</button>
+    <button id="show-rejoin" class="link-btn" type="button">Already joined? Rejoin with your PIN</button>
+  </form>
+</main>
+
+<!-- ============ 1b. REJOIN WITH PIN ============ -->
+<main id="view-rejoin" class="view" hidden>
+  <div class="intro">
+    <h1>Rejoin</h1>
+    <p class="muted">Use the same name and the 4-digit PIN you got when you joined.</p>
+  </div>
+  <form id="rejoin-form" class="stack" autocomplete="off">
+    <div class="field">
+      <label for="rejoin-code">Session code</label>
+      <input id="rejoin-code" class="code-input" maxlength="6" autocapitalize="characters" spellcheck="false" required>
+    </div>
+    <div class="field">
+      <label for="rejoin-name">Your name</label>
+      <input id="rejoin-name" maxlength="40" required>
+    </div>
+    <div class="field">
+      <label for="rejoin-pin">PIN</label>
+      <input id="rejoin-pin" class="code-input" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" required>
+    </div>
+    <p id="rejoin-error" class="error" role="alert"></p>
+    <div class="grow"></div>
+    <button class="btn-primary" type="submit">Rejoin</button>
+    <button id="back-to-join" class="link-btn" type="button">Back</button>
+  </form>
+</main>
+
+<!-- ============ 2. WAITING ============ -->
+<main id="view-wait" class="view" hidden>
+  <div class="topbar">
+    <span class="session-code" data-bind="code"></span>
+    <span class="conn" data-conn>Connected</span>
+  </div>
+  <div class="big-pos">
+    <span class="muted" id="wait-label">Waiting – you are</span>
+    <h1 id="wait-pos">#–</h1>
+    <span class="muted" id="wait-sub"></span>
+  </div>
+  <ol id="wait-queue" class="queue-card" aria-label="Presentation queue"></ol>
+  <div class="pin-card">
+    <div class="pin-block">
+      <span class="label-caps">Your PIN</span>
+      <span class="pin" data-bind="pin"></span>
+    </div>
+    <span class="muted small">Use it to rejoin if this page reloads or you switch phones.</span>
+  </div>
+  <div class="grow"></div>
+  <p class="muted small footnote">Keep this page open. Your phone will buzz and switch to the remote when it's your turn.</p>
+</main>
+
+<!-- ============ 3. REMOTE (your turn) ============ -->
+<main id="view-remote" class="view remote" hidden>
+  <div class="topbar">
+    <span class="live"><span class="live-dot" aria-hidden="true"></span>You're on</span>
+    <button id="btn-done" class="btn-ghost" type="button">End my turn</button>
+  </div>
+
+  <div id="pad" class="pad" aria-label="Laser touchpad. Hold and drag to point." role="application">
+    <div class="pad-head">
+      <span class="label-caps">Laser</span>
+      <div class="seg" role="group" aria-label="Laser mode">
+        <button type="button" data-mode="trackpad" aria-pressed="true">Trackpad</button>
+        <button type="button" data-mode="absolute" aria-pressed="false">Direct</button>
+      </div>
+    </div>
+    <div class="pad-hint" id="pad-hint">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.5L4 14a2 2 0 0 1 3.4-2.1L9 14"/></svg>
+      <span>Hold and drag to point</span>
+    </div>
+    <!-- mini map of the big screen, shows where the dot is -->
+    <div class="minimap" aria-hidden="true"><span id="minimap-dot"></span></div>
+    <div id="pad-touch" class="pad-touch" aria-hidden="true"></div>
+  </div>
+
+  <div class="row-2">
+    <button id="btn-black" class="btn-outline" type="button" aria-pressed="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>
+      <span id="black-label">Black screen</span>
+    </button>
+    <button id="btn-haptics" class="btn-outline small-btn" type="button" aria-pressed="true">Vibration on</button>
+  </div>
+
+  <div class="nav-grid">
+    <button id="btn-prev" class="btn-prev" type="button" aria-label="Previous slide">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Prev
+    </button>
+    <button id="btn-next" class="btn-next" type="button" aria-label="Next slide">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      Next
+    </button>
+  </div>
+  <p id="remote-status" class="status-line" aria-live="polite"></p>
+</main>
+
+<!-- ============ 4. MESSAGES (ended / kicked / done) ============ -->
+<main id="view-message" class="view center" hidden>
+  <h1 id="msg-title"></h1>
+  <p id="msg-body" class="muted"></p>
+  <button id="msg-btn" class="btn-primary" type="button">Join another session</button>
+</main>
+
+</body>
+</html>

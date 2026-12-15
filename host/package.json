@@ -1,0 +1,51 @@
+{
+  "name": "classroom-remote-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Classroom Remote host app: runs on the classroom PC, presses slide keys and draws the laser",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Classroom Remote",
+  "author": "Classroom Remote",
+  "build": {
+    "appId": "app.classroomremote.host",
+    "productName": "Classroom Remote",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "keys.js",
+      "preload-*.js",
+      "renderer/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Classroom Remote",
+      "artifactName": "Classroom-Remote-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Classroom-Remote-${version}-portable.exe"
+    }
+  }
+}

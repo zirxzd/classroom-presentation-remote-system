@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>Classroom Remote</title>
+  <link rel="stylesheet" href="control.css">
+  <script src="control.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><img src="logo.svg" alt="" aria-hidden="true">Classroom Remote</span>
+    <div class="status">
+      <span id="st-conn" class="pill off">Not started</span>
+      <span id="st-keys" class="pill" title="Slide keys are pressed in this window">Keys go to: <b id="st-target">click your slideshow once</b></span>
+      <label class="pill">Laser on
+        <select id="display-select" aria-label="Screen for the laser overlay"></select>
+      </label>
+      <button id="btn-test" class="btn-small" type="button">Test laser</button>
+    </div>
+  </header>
+
+  <!-- before a session -->
+  <main id="setup" class="setup">
+    <div class="setup-card">
+      <h1>Start a presentation session</h1>
+      <p class="muted">Students scan the QR code with their phone, join the queue and control the slides when it's their turn. Nothing to install on their phones.</p>
+      <p id="setup-error" class="error" role="alert"></p>
+      <button id="btn-start" class="btn-primary" type="button">Start session</button>
+      <p id="setup-progress" class="muted small progress" aria-live="polite"></p>
+      <p id="server-status" class="muted small server-status"></p>
+      <details id="advanced">
+        <summary>Advanced: change server</summary>
+        <label for="server-url">Server address</label>
+        <input id="server-url" spellcheck="false" placeholder="https://classroom-remote.onrender.com">
+        <button id="btn-reset-server" class="link-small" type="button">Use the default server</button>
+      </details>
+    </div>
+  </main>
+
+  <!-- during a session -->
+  <main id="session" class="session" hidden>
+    <section class="left">
+      <span class="caps">Scan to join</span>
+      <div class="code-card">
+        <div class="qr-box"><img id="qr" alt="QR code to join this session" width="220" height="220"></div>
+        <div class="code-block">
+          <span class="muted small">or go to <b id="join-url"></b></span>
+          <span id="code" class="code"></span>
+        </div>
+      </div>
+      <label class="check"><input id="show-queue" type="checkbox" checked> Show “Now / Next” on the big screen</label>
+      <div class="grow"></div>
+      <button id="btn-end" class="btn-danger" type="button">End session (code stops working)</button>
+    </section>
+
+    <section class="right">
+      <h1>The queue <span id="count" class="muted"></span></h1>
+
+      <div id="now-card" class="now-card">
+        <div id="now-avatar" class="avatar"></div>
+        <div class="now-text">
+          <span id="now-caps" class="caps red">Now presenting</span>
+          <span id="now-name" class="now-name"></span>
+        </div>
+        <button id="btn-take" class="btn-outline" type="button">Take control</button>
+        <button id="btn-next-presenter" class="btn-primary small" type="button">Next presenter</button>
+      </div>
+
+      <ol id="queue" class="queue" aria-label="Students waiting"></ol>
+      <p id="queue-empty" class="muted empty">Nobody is waiting yet. Students appear here when they join.</p>
+      <p id="last-key" class="muted small last-key" aria-live="polite"></p>
+    </section>
+  </main>
+</body>
+</html>

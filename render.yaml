@@ -1,0 +1,15 @@
+# Render.com setup for the Classroom Remote server (free plan).
+# On render.com: New -> Blueprint -> pick this repository -> Apply.
+services:
+  - type: web
+    name: classroom-remote
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: node index.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

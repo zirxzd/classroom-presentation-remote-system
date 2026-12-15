@@ -1,0 +1,50 @@
+# Builds the Windows app on GitHub's own Windows computers.
+# Download it from: Actions tab -> latest "Build Windows app" run -> Artifacts.
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also lets you click "Run workflow" by hand
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm test
+        working-directory: server
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: host/package-lock.json
+      - run: npm ci
+        working-directory: host
+      - name: Build installer and single-file app
+        working-directory: host
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Classroom-Remote-Windows
+          path: |
+            host/dist/*.exe
+            !host/dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 30
